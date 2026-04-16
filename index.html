@@ -8,7 +8,6 @@
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Hugs+and+Kisses&display=swap');
 
-  /* ===== Estilos base ===== */
   body {
     font-family: Arial, sans-serif;
     text-align: center;
@@ -20,7 +19,7 @@
     justify-content: flex-start;
     gap: clamp(10px, 3vw, 20px);
     padding: 12px 10px calc(12px + env(safe-area-inset-bottom));
-    background: #f7f0e6; /* beige claro */
+    background: #f7f0e6;
   }
 
   h2 {
@@ -31,7 +30,6 @@
     margin: 6px 0 4px;
   }
 
-  /* ===== Marco responsivo vertical ===== */
   .frame-43 {
     position: relative;
     width: min(100vw - 20px, 720px);
@@ -61,7 +59,6 @@
     box-shadow: none !important;
   }
 
-  /* ===== Botones ===== */
   #btnsContainer {
     display:flex;
     flex-direction: column;
@@ -93,6 +90,13 @@
     box-shadow: 0 10px 25px rgba(0,0,0,0.25);
   }
 
+  #btnsContainer button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+  }
+
   @keyframes gradientBG {
     0%{background-position:0 50%}
     50%{background-position:100% 50%}
@@ -104,7 +108,6 @@
     #btnsContainer button { width: auto; }
   }
 
-  /* ===== Miniaturas ===== */
   #thumbs {
     width: min(100%, 720px);
     display: none;
@@ -131,6 +134,16 @@
     height:100%;
     object-fit: cover;
   }
+
+  #statusMsg {
+    width: min(100%, 720px);
+    min-height: 24px;
+    color: #8a6a45;
+    font-weight: bold;
+    font-size: clamp(14px, 3.5vw, 18px);
+    text-align: center;
+    margin-top: -4px;
+  }
 </style>
 </head>
 <body>
@@ -142,6 +155,7 @@
   </div>
 
   <div id="thumbs"></div>
+  <div id="statusMsg"></div>
 
   <div id="btnsContainer">
     <button id="fotoBtn">Tomar Foto</button>
@@ -160,15 +174,16 @@
   const thumbs = document.getElementById("thumbs");
   const btnsContainer = document.getElementById("btnsContainer");
   const picker = document.getElementById("picker");
+  const statusMsg = document.getElementById("statusMsg");
 
   let stream;
   let useFront = true;
   let uploadQueue = [];
 
   const ENDPOINT = "https://script.google.com/macros/s/AKfycbwzB0JtGZnCxUX0WzcMajSSShNURcdbkKv5Qn05Aya0-Tcu6boMC7hEbxYCNjFTVDTOkA/exec";
- 
 
   async function startCamera() {
+    statusMsg.textContent = "";
     video.removeAttribute("src");
     video.removeAttribute("controls");
     if (typeof video.load === "function") video.load();
@@ -199,6 +214,7 @@
   }
 
   function renderInitialButtons(){
+    statusMsg.textContent = "";
     btnsContainer.innerHTML = `
       <button id="fotoBtn">Tomar Foto</button>
       <button id="galleryBtn">Subir desde galería</button>
@@ -217,6 +233,9 @@
       alert("Espera un momento a que cargue la cámara.");
       return;
     }
+
+    statusMsg.textContent = "";
+
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     context.drawImage(video, 0, 0);
@@ -249,9 +268,13 @@
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
 
-    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    if (stream) { 
+      stream.getTracks().forEach(t => t.stop()); 
+      stream = null; 
+    }
 
     try {
+      statusMsg.textContent = "";
       const dataURLs = await Promise.all(files.map(readFileAsDataURL));
       uploadQueue = files.map((f, i) => ({
         filename: f.name || `archivo_${i+1}`,
@@ -301,6 +324,7 @@
   });
 
   function renderReviewButtons() {
+    statusMsg.textContent = "";
     const count = uploadQueue.length;
     const label = count > 1 ? `Subir ${count} archivo(s)` : 'Subir';
     const retake = 'Cancelar / Volver a cámara';
@@ -341,21 +365,35 @@
     }
 
     const uploadBtn = document.getElementById("uploadBtn");
+    const retakeBtn = document.getElementById("retakeBtn");
+
     if (uploadBtn) {
       uploadBtn.disabled = true;
-      uploadBtn.textContent = "Enviando...";
+      uploadBtn.textContent = "Subiendo...";
     }
+
+    if (retakeBtn) {
+      retakeBtn.disabled = true;
+    }
+
+    statusMsg.textContent = "Subiendo archivos... Por favor no cierres esta ventana.";
 
     const results = await Promise.all(uploadQueue.map(item => postOne(item)));
     const ok = results.filter(Boolean).length;
     const fail = results.length - ok;
+
+    statusMsg.textContent = "";
 
     alert(`Listo: ${ok} enviado(s) correctamente${fail ? `, ${fail} falló/fallaron` : ""}.`);
     finishScreen();
   }
 
   function finishScreen() {
-    if (stream) { stream.getTracks().forEach(track => track.stop()); stream = null; }
+    if (stream) { 
+      stream.getTracks().forEach(track => track.stop()); 
+      stream = null; 
+    }
+
     document.body.innerHTML = `
       <h1 style="font-family: 'Aparajita', serif; color: #b58b5d; font-size: clamp(28px, 7vw, 50px); text-align: center; margin: 10% 16px 20px;">
         ¡Gracias! Tus archivos fueron enviados.
@@ -376,7 +414,6 @@
     `;
     document.body.style.background = "#f7f0e6";
 
-    // volver al menú principal
     document.getElementById("backBtn").onclick = () => location.reload();
   }
 
